@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploy = the check workflow's Pages deploy job, which runs on push to main.
 # Fails unless local main is pushed, then waits for that commit's run and exits with its result.
+# DEPLOY_SHA / DEPLOY_WAIT_SECONDS: test overrides (a sha with no run, a short wait).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,10 +13,18 @@ if [[ "$local_sha" != "$remote_sha" ]]; then
   exit 1
 fi
 
-run_id=$(gh run list --workflow check.yml --branch main --commit "$local_sha" --limit 1 --json databaseId --jq '.[0].databaseId')
-if [[ -z "$run_id" ]]; then
-  echo "deploy: no check run for $local_sha yet." >&2
-  exit 1
-fi
+sha=${DEPLOY_SHA:-$local_sha}
+wait_seconds=${DEPLOY_WAIT_SECONDS:-120}
+deadline=$((SECONDS + wait_seconds))
+run_id=""
+while :; do
+  run_id=$(gh run list --workflow check.yml --branch main --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+  if [[ -n "$run_id" && "$run_id" != "null" ]]; then break; fi
+  if (( SECONDS >= deadline )); then
+    echo "deploy: no check run for $sha yet." >&2
+    exit 1
+  fi
+  sleep 5
+done
 
 gh run watch "$run_id" --exit-status
