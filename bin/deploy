@@ -9,16 +9,15 @@ git fetch --quiet origin main
 local_sha=$(git rev-parse main)
 remote_sha=$(git rev-parse origin/main)
 if [[ "$local_sha" != "$remote_sha" ]]; then
-  echo "deploy: local main ($local_sha) is not origin/main ($remote_sha); push first." >&2
+  echo "deploy: local main ($local_sha) and origin/main ($remote_sha) differ; sync them first." >&2
   exit 1
 fi
 
 sha=${DEPLOY_SHA:-$local_sha}
 wait_seconds=${DEPLOY_WAIT_SECONDS:-120}
 deadline=$((SECONDS + wait_seconds))
-run_id=""
 while :; do
-  run_id=$(gh run list --workflow check.yml --branch main --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+  run_id=$(gh run list --workflow check.yml --branch main --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId' || true)
   if [[ -n "$run_id" && "$run_id" != "null" ]]; then break; fi
   if (( SECONDS >= deadline )); then
     echo "deploy: no check run for $sha yet." >&2
@@ -27,4 +26,4 @@ while :; do
   sleep 5
 done
 
-gh run watch "$run_id" --exit-status
+gh run watch "$run_id" --interval 15 --exit-status
