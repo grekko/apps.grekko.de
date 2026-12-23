@@ -6,7 +6,8 @@ css = (root / "assets/site.css").read_text()
 ranges = [[(int(a, 16), int(b or a, 16)) for a, b in re.findall(r"U\+([0-9A-F]+)(?:-([0-9A-F]+))?", r, re.I)]
           for r in re.findall(r"unicode-range:([^;}]+)", css)]
 assert ranges, "no unicode-range in site.css"
-for page in root.rglob("*.html"):
+# only the published pages (the workflow's cp step); drafts in .claude/worktrees/ are not checked
+for page in [root / "index.html", *(root / "elternmonate").rglob("*.html")]:
     html_text = page.read_text()
     # anything the browser fetches (src, link href, url()) must be local
     for ref in re.findall(r'(?:src|<link[^>]*href)="([^"]+)"', html_text):

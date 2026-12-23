@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 check.py
-      # Only the site goes live. A new App folder must be added here.
+      # Only the site goes live. A new App folder must be added here and to the page list in check.py.
       - if: github.ref == 'refs/heads/main'
         run: mkdir _site && cp -R index.html elternmonate assets _site/
       - if: github.ref == 'refs/heads/main'
