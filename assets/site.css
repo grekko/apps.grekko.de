@@ -63,3 +63,10 @@ address { font-style: normal; }
 
 footer { max-width: 40rem; margin: 2.5rem auto 0; display: flex; flex-direction: column; gap: 1rem; font-size: .875rem; color: var(--muted); }
 footer h2 { font-size: 1rem; }
+
+@media (max-width: 360px) {
+  h1 { font-size: 1.75rem; }
+  .app-head { gap: .75rem; }
+  .app-head > div { min-width: 0; }
+  .app-head .icon { width: 64px; height: 64px; }
+}
